@@ -37,3 +37,8 @@
 • Tool: Codex (apply_patch, exec_command)
 • Task: Replace the confusing logging panels with compact inline exercise tables containing previous performance, set number, editable weight and editable reps, with one Save sets action per exercise. Preserve recoverable edits and existing logging rules, support unperformed blank slots without losing set numbers, and verify shared-write sequencing and the native layout.
 • Review: TODO
+
+2026-11-16: package.json, package-lock.json, src/data/backup.ts (new file), src/data/sessions.ts, src/ui/BackupControls.tsx (new file), src/ui/WeightPreference.tsx, src/app/settings.tsx, tests/backup.test.ts (new file), README.md, AI-ATTRIBUTION.md
+• Tool: Codex (apply_patch, exec_command)
+• Task: Implement approved milestone 5 with manual Files backup export and validated, confirmed full restore of routines, schedules, sessions, actual sets, drafts, preferences, and identities. Add transactional rollback and round-trip tests, reset stale navigation after restore, verify the native simulator integration, and document the rebuild and review workflow.
+• Review: TODO

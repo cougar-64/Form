@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { readWeightUnit, saveWeightUnit, type WeightUnit } from '../data/settings';
 import { Body, Card, usePalette } from './Screen';
 
-export function WeightPreference() {
+export function WeightPreference({ disabled = false, onBusyChange }: { disabled?: boolean; onBusyChange?: (busy: boolean) => void }) {
   const database = useSQLiteContext();
   const palette = usePalette();
   const [unit, setUnit] = useState<WeightUnit | null>(null);
@@ -21,8 +21,9 @@ export function WeightPreference() {
   }, [database]);
 
   async function select(next: WeightUnit) {
-    if (busy || unit === null) return;
+    if (busy || disabled || unit === null) return;
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     try {
       await saveWeightUnit(database, next);
@@ -31,6 +32,7 @@ export function WeightPreference() {
       setError('Your change was not saved. Please try again.');
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -43,8 +45,8 @@ export function WeightPreference() {
             key={value}
             accessibilityRole="radio"
             accessibilityLabel={value === 'lb' ? 'Pounds' : 'Kilograms'}
-            accessibilityState={{ checked: unit === value, disabled: busy || unit === null }}
-            disabled={busy || unit === null}
+            accessibilityState={{ checked: unit === value, disabled: disabled || busy || unit === null }}
+            disabled={disabled || busy || unit === null}
             onPress={() => { void select(value); }}
             style={({ pressed }) => [styles.option, {
               borderColor: palette.accent,

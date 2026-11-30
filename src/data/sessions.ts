@@ -82,7 +82,7 @@ export async function previousPerformance(db: Pick<SQLiteDatabase, 'getFirstAsyn
   return { date: row.performed_date, sets };
 }
 
-function parseDraft(value: unknown): DraftSet[] {
+export function parseDraft(value: unknown): DraftSet[] {
   if (!Array.isArray(value) || value.length > 100) throw new Error('Use no more than 100 sets per exercise.');
   const keys = new Set<string>();
   return value.map((row) => {
