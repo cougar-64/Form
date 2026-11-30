@@ -105,28 +105,35 @@ export function validateWorkout(draft: WorkoutDraft) {
 }
 
 export async function saveWorkout(db: WorkoutDatabase, draft: WorkoutDraft, today = localDate()): Promise<number> {
-  const planned = validateWorkout(draft);
+  validateWorkout(draft);
   assertDate(today);
   let versionId = 0;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const current = await tx.getFirstAsync<{ current_version_id: number | null }>('SELECT current_version_id FROM routine_days WHERE weekday = ?', draft.weekday);
     if (!current || current.current_version_id !== draft.versionId) throw new Error('This workout changed elsewhere. Go back and reopen it before saving.');
     await ensureSchedule(tx, today);
-    const result = await tx.runAsync(
-      'INSERT INTO routine_versions (weekday, name, warmup, is_rest) VALUES (?, ?, ?, ?)',
-      draft.weekday, draft.name.trim(), draft.warmup.trim(), draft.rest ? 1 : 0,
-    );
-    versionId = result.lastInsertRowId;
-    for (const [position, item] of planned.entries()) {
-      const existing = await tx.getFirstAsync<{ loading: Loading }>('SELECT loading FROM exercises WHERE id = ? AND archived = 0', item.exercise.id);
-      if (!existing || existing.loading !== item.exercise.loading) throw new Error('An exercise is no longer available. Reopen the workout and select it again.');
-      await tx.runAsync(`
-        INSERT INTO planned_exercises (version_id, exercise_id, position, sets, reps_min, reps_max, weight, weight_unit)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `, versionId, item.exercise.id, position, item.sets, item.min, item.max, item.weight, item.exercise.unit);
-    }
+    versionId = await insertWorkoutVersion(tx, draft);
     await tx.runAsync('UPDATE routine_days SET current_version_id = ? WHERE weekday = ?', versionId, draft.weekday);
     await recordRoutineChange(tx, draft.weekday, versionId, today);
   });
+  return versionId;
+}
+
+// Shared by weekly templates and dated exceptions; creating a version does not change recurrence.
+export async function insertWorkoutVersion(tx: Pick<SQLiteDatabase, 'getFirstAsync' | 'runAsync'>, draft: WorkoutDraft): Promise<number> {
+  const planned = validateWorkout(draft);
+  const result = await tx.runAsync(
+    'INSERT INTO routine_versions (weekday, name, warmup, is_rest) VALUES (?, ?, ?, ?)',
+    draft.weekday, draft.name.trim(), draft.warmup.trim(), draft.rest ? 1 : 0,
+  );
+  const versionId = result.lastInsertRowId;
+  for (const [position, item] of planned.entries()) {
+    const existing = await tx.getFirstAsync<{ loading: Loading }>('SELECT loading FROM exercises WHERE id = ? AND archived = 0', item.exercise.id);
+    if (!existing || existing.loading !== item.exercise.loading) throw new Error('An exercise is no longer available. Reopen the workout and select it again.');
+    await tx.runAsync(`
+      INSERT INTO planned_exercises (version_id, exercise_id, position, sets, reps_min, reps_max, weight, weight_unit)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, versionId, item.exercise.id, position, item.sets, item.min, item.max, item.weight, item.exercise.unit);
+  }
   return versionId;
 }

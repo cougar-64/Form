@@ -9,6 +9,8 @@ import { ExerciseSetTable } from './ExerciseSetTable';
 import type { SetEntryState } from './useSetEntries';
 import { waitForSetEntryWrites } from './setEntryQueue';
 import { usePendingSetGuard } from './usePendingSetGuard';
+import { displayDate } from '../data/dates';
+import { router } from 'expo-router';
 
 export function SessionWorkout({ session, onChanged }: { session: Session; onChanged: () => void }) {
   const db = useSQLiteContext();
@@ -70,6 +72,7 @@ export function SessionWorkout({ session, onChanged }: { session: Session; onCha
   return <>
     <Card title={session.name}>
       <Body>{session.status === 'in_progress' ? 'Workout in progress' : 'Workout completed'}</Body>
+      {session.entry_kind === 'backfill' && <Body>Recording a past performance · {displayDate(session.performed_date)}. Finish explicitly when your sets are entered.</Body>}
     </Card>
     {session.warmup ? <Card title="Warmup instructions"><Body>{session.warmup}</Body></Card> : null}
     {session.exercises.map((exercise) => <ExerciseSetTable key={exercise.id} exercise={exercise} disabled={busy || savingSets} onStateChange={onEntryState} />)}
@@ -100,5 +103,6 @@ export function SessionWorkout({ session, onChanged }: { session: Session; onCha
     </>}
     {error ? <Message text={error} /> : null}
     {session.status === 'in_progress' && <Action title={busy ? 'Saving…' : 'Finish workout'} disabled={controlsBlocked} onPress={() => { void finish(); }} />}
+    <Action title="Edit weekly templates" secondary disabled={controlsBlocked} onPress={() => router.push('/templates')} />
   </>;
 }

@@ -30,13 +30,18 @@ export default function Calendar() {
       <Action title="This week" secondary onPress={() => { setAnchor(null); setRetry((v) => v + 1); }} />
       <Action title="Next week" secondary disabled={dates[6]! >= '9999-12-24'} onPress={() => setAnchor(addDays(dates[0]!, 7))} />
       <Action title="Edit weekly templates" onPress={() => router.push('/templates')} />
-      {week && <Body>Schedule begins {displayDate(week.startDate)}. These are planned workouts; a past plan does not prove whether you trained.</Body>}
+      {week && <Body>Schedule begins {displayDate(week.startDate)}. Unlogged workouts need your decision; they are not automatically skipped.</Body>}
       {error && <><Message text="Could not load your week." /><Action title="Try again" onPress={() => setRetry((v) => v + 1)} /></>}
       {!week && !error && <Body>Loading your week…</Body>}
       {week?.days.map((day) => (
         <Card key={day.date} title={`${DAYS[day.weekday - 1]} · ${displayDate(day.date)}${day.date === today ? ' · Today' : ''}`}>
           <Body>{day.beforeStart ? 'Before schedule began' : day.name === null ? 'Not planned yet' : `${day.name}${day.rest ? ' · Planned rest' : ` · ${day.exercises.length} exercises`}`}</Body>
           {day.sessionStatus && <Body>{day.sessionStatus === 'completed' ? 'Workout completed' : 'Workout in progress'}</Body>}
+          {day.attention && <Message text="Needs attention · Unlogged" />}
+          {day.resolution === 'skipped' && <Body>Confirmed skipped</Body>}
+          {day.resolution === 'moved' && <Body>Moved to {displayDate(day.movedTo!)}</Body>}
+          {day.originDate && <Body>Originally scheduled {displayDate(day.originDate)}</Body>}
+          {day.performedDate && day.performedDate !== day.date && <Body>Performed {displayDate(day.performedDate)}</Body>}
           {!day.beforeStart && <Action title={`View plan for ${displayDate(day.date)}`} secondary
             onPress={() => router.push({ pathname: '/plan/[date]', params: { date: day.date } })} />}
         </Card>

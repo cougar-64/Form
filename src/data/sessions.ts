@@ -1,11 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { assertDate, localDate } from './dates.ts';
-import { ensureSchedule, readPlanInTransaction } from './schedule.ts';
+import { ensureSchedule, readPlanInTransaction, type DatedPlan } from './schedule.ts';
 import type { Loading, Unit, WorkoutDatabase } from './workouts.ts';
 
 export type DraftSet = { key: string; weight: string; reps: string; unit: Unit };
 export type ActualSet = { id: number; client_key: string; position: number; weight_milli: number | null; reps: number; unit: Unit };
-export type SessionSummary = { id: number; occurrence_id: number; routine_version_id: number; performed_date: string; name: string; warmup: string; started_at: string; started_timezone: string; status: 'in_progress' | 'completed'; finished_at: string | null };
+export type SessionSummary = { id: number; occurrence_id: number; routine_version_id: number; performed_date: string; name: string; warmup: string; started_at: string; started_timezone: string; status: 'in_progress' | 'completed'; finished_at: string | null; entry_kind: 'live' | 'backfill' };
 export type PreviousPerformance = { date: string; sets: ActualSet[] };
 export type SessionExercise = {
   id: number; session_id: number; exercise_id: number; name: string; loading: Loading; muscle_group: string; position: number;
@@ -23,8 +23,6 @@ function validId(id: number) {
 export async function startWorkout(db: WorkoutDatabase, now = new Date()): Promise<number> {
   const date = localDate(now);
   assertDate(date);
-  const timestamp = now.toISOString();
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'device local time';
   let id = 0;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const active = await tx.getFirstAsync<{ id: number }>("SELECT id FROM workout_sessions WHERE status = 'in_progress'");
@@ -32,21 +30,45 @@ export async function startWorkout(db: WorkoutDatabase, now = new Date()): Promi
     const existing = await tx.getFirstAsync<{ id: number }>('SELECT id FROM workout_sessions WHERE performed_date = ?', date);
     if (existing) { id = existing.id; return; }
     const plan = await readPlanInTransaction(tx, date, date, await ensureSchedule(tx, date));
-    if (!plan.id || !plan.versionId || !plan.name || plan.rest) throw new Error('Plan a workout for today in Calendar before starting.');
-    const result = await tx.runAsync(`
-      INSERT INTO workout_sessions (occurrence_id, routine_version_id, performed_date, name, warmup, started_at, started_timezone)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `, plan.id, plan.versionId, date, plan.name, plan.warmup, timestamp, timezone);
-    id = result.lastInsertRowId;
-    for (const [position, exercise] of plan.exercises.entries()) {
-      await tx.runAsync(`
-        INSERT INTO session_exercises (session_id, exercise_id, name, loading, muscle_group, position,
-          planned_sets, planned_reps_min, planned_reps_max, planned_weight, planned_unit)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `, id, exercise.exercise_id, exercise.name, exercise.loading, exercise.muscle_group, position,
-      exercise.sets, exercise.reps_min, exercise.reps_max, exercise.weight, exercise.weight_unit);
+    id = await createSession(tx, plan, date, now, 'live');
+  });
+  return id;
+}
+
+
+async function createSession(tx: SQLiteDatabase, plan: DatedPlan, performedDate: string, now: Date, kind: 'live' | 'backfill'): Promise<number> {
+  if (!plan.id || !plan.versionId || !plan.name || plan.rest) throw new Error('Plan a workout in Calendar before recording.');
+  if (plan.resolution !== 'planned') throw new Error('Choose a planned workout that has not been skipped or moved.');
+  const result = await tx.runAsync(`INSERT INTO workout_sessions
+    (occurrence_id, routine_version_id, performed_date, name, warmup, started_at, started_timezone, entry_kind)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, plan.id, plan.versionId, performedDate, plan.name, plan.warmup,
+    now.toISOString(), Intl.DateTimeFormat().resolvedOptions().timeZone || 'device local time', kind);
+  const id = result.lastInsertRowId;
+  for (const [position, e] of plan.exercises.entries()) {
+    await tx.runAsync(`INSERT INTO session_exercises (session_id, exercise_id, name, loading, muscle_group, position,
+      planned_sets, planned_reps_min, planned_reps_max, planned_weight, planned_unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, e.exercise_id, e.name, e.loading, e.muscle_group, position, e.sets, e.reps_min, e.reps_max, e.weight, e.weight_unit);
+  }
+  await tx.runAsync('UPDATE workout_occurrences SET plan_locked = 1, revision = revision + 1 WHERE id = ?', plan.id);
+  return id;
+}
+
+export async function backfillWorkout(db: WorkoutDatabase, scheduledDate: string, performedDate: string, revision: number, now = new Date()): Promise<number> {
+  assertDate(scheduledDate); assertDate(performedDate);
+  const today = localDate(now);
+  if (scheduledDate > today || performedDate > today) throw new Error('Recording a past workout requires a scheduled date and performed date no later than today.');
+  let id = 0;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const plan = await readPlanInTransaction(tx, scheduledDate, today, await ensureSchedule(tx, today));
+    if (plan.sessionId) {
+      const existing = await tx.getFirstAsync<{ performed_date: string }>('SELECT performed_date FROM workout_sessions WHERE id = ?', plan.sessionId);
+      if (existing?.performed_date !== performedDate) throw new Error('This plan already has a recorded workout on another date.');
+      id = plan.sessionId; return;
     }
-    await tx.runAsync('UPDATE workout_occurrences SET plan_locked = 1 WHERE id = ?', plan.id);
+    if (plan.revision !== revision) throw new Error('This plan changed. Reopen it before recording.');
+    if (await tx.getFirstAsync("SELECT id FROM workout_sessions WHERE status = 'in_progress'")) throw new Error('Finish your workout in progress before recording another one.');
+    if (await tx.getFirstAsync('SELECT id FROM workout_sessions WHERE performed_date = ?', performedDate)) throw new Error('That performed date already has a workout. One workout per day is supported in v1.');
+    id = await createSession(tx, plan, performedDate, now, 'backfill');
   });
   return id;
 }

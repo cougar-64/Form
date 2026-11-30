@@ -2,16 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, View } from 'react-native';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { getDatedPlan } from '../../data/schedule';
+import { datedDraft, saveDatedWorkout } from '../../data/calendarActions';
+import { displayDate, localDate } from '../../data/dates';
 import { readWeightUnit } from '../../data/settings';
 import { createExercise, DAYS, listExercises, loadWorkout, LOADING, saveWorkout, type Exercise, type Loading, type PlannedExercise, type Unit, type WorkoutDraft } from '../../data/workouts';
 import { Action, Choices, Field, Message } from '../../ui/Fields';
 import { Body, Card, Screen } from '../../ui/Screen';
 
 export default function WorkoutBuilder() {
-  const { weekday } = useLocalSearchParams<{ weekday: string }>();
+  const { weekday, date } = useLocalSearchParams<{ weekday: string; date?: string }>();
   const day = Number(weekday);
   const db = useSQLiteContext();
   const [draft, setDraft] = useState<WorkoutDraft | null>(null);
+  const [scope, setScope] = useState<'once' | 'future'>('once');
+  const [revision, setRevision] = useState(0);
+  const [templateVersion, setTemplateVersion] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -29,11 +35,19 @@ export default function WorkoutBuilder() {
   useEffect(() => {
     let active = true;
     setError('');
-    Promise.all([loadWorkout(db, day), readWeightUnit(db), listExercises(db)]).then(([value, preference, exercises]) => {
-      if (active) { setDraft(value); setUnit(preference); setLibrary(exercises); setDirty(false); }
-    }, () => { if (active) setError('Could not open this workout. Go back or try again.'); });
+    (async () => {
+      const [template, preference, exercises] = await Promise.all([loadWorkout(db, day), readWeightUnit(db), listExercises(db)]);
+      let value = template;
+      if (date) {
+        const plan = await getDatedPlan(db, date);
+        if (plan.beforeStart || plan.sessionId || plan.resolution !== 'planned' || plan.weekday !== day) throw new Error('This plan cannot be edited here. Reopen its calendar entry.');
+        value = datedDraft(plan);
+        if (active) setRevision(plan.revision);
+      }
+      if (active) { setDraft(value); setTemplateVersion(template.versionId); setUnit(preference); setLibrary(exercises); setDirty(false); }
+    })().catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not open this workout.'); });
     return () => { active = false; };
-  }, [db, day, loadAttempt]);
+  }, [db, day, date, loadAttempt]);
 
   usePreventRemove(dirty || busy || Boolean(newName.trim() || muscle.trim()), ({ repeat }) => {
     if (saving.current) {
@@ -102,10 +116,14 @@ export default function WorkoutBuilder() {
     setError('');
     Keyboard.dismiss();
     try {
-      const versionId = await saveWorkout(db, draft);
+      const versionId = date
+        ? await saveDatedWorkout(db, date, draft, revision, scope, templateVersion)
+        : await saveWorkout(db, draft);
+      if (date) setRevision((await getDatedPlan(db, date)).revision);
+      if (!date || scope === 'future') setTemplateVersion(versionId);
       setDraft({ ...draft, versionId });
       setDirty(false);
-      Alert.alert('Workout saved', `${DAYS[day - 1]} is saved from today onward. Earlier dated plans and other weekdays have not changed.`);
+      Alert.alert('Workout saved', date && scope === 'once' ? `Saved only for ${displayDate(date)}.` : `Saved for this weekday from ${date ? displayDate(date) : 'today'} onward. Other one-day exceptions are preserved.`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save your workout. Please try again.'); }
     finally { saving.current = false; setBusy(false); }
   }
@@ -118,7 +136,12 @@ export default function WorkoutBuilder() {
 
   const editable = !busy;
   return (
-    <Screen title={DAYS[day - 1]!} subtitle="Edit this weekday’s template from today onward. Planned weights never count as recorded lifts or personal records.">
+    <Screen title={date ? displayDate(date) : DAYS[day - 1]!} subtitle={date ? 'Edit this dated plan. Choose whether changes repeat on this weekday.' : 'Edit this weekday’s template from today onward. Planned values never count as recorded lifts.'}>
+      {date && <Choices label="Apply changes to" value={scope} onChange={(value) => { setScope(value); setDirty(true); }} disabled={busy}
+        options={date < localDate() ? [{ value: 'once', label: 'Only this date' }] : [
+          { value: 'once', label: 'Only this date' },
+          { value: 'future', label: `This date and all future ${DAYS[day - 1]}s` },
+        ]} />}
       <Card title="Workout details">
         <Choices label="Day type" value={draft.rest ? 'rest' : 'workout'} disabled={busy}
           options={[{ value: 'workout', label: 'Workout' }, { value: 'rest', label: 'Rest day' }]}
@@ -176,7 +199,7 @@ export default function WorkoutBuilder() {
       {error ? <Message text={error} /> : null}
       <Body>{dirty ? 'Unsaved changes. Save before leaving; closing the app can lose this workout draft.' : 'No unsaved workout changes.'}</Body>
       <Action title={busy ? 'Saving…' : `Save ${DAYS[day - 1]}`} disabled={busy || !dirty} onPress={() => { void save(); }} />
-      <Action title="Back to templates" secondary disabled={busy} onPress={() => router.back()} />
+      <Action title={date ? 'Back to dated plan' : 'Back to templates'} secondary disabled={busy} onPress={() => router.back()} />
     </Screen>
   );
 }

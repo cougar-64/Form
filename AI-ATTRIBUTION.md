@@ -42,3 +42,8 @@
 • Tool: Codex (apply_patch, exec_command)
 • Task: Implement approved milestone 5 with manual Files backup export and validated, confirmed full restore of routines, schedules, sessions, actual sets, drafts, preferences, and identities. Add transactional rollback and round-trip tests, reset stale navigation after restore, verify the native simulator integration, and document the rebuild and review workflow.
 • Review: TODO
+
+2026-11-30: src/data/migrations.ts, src/data/schedule.ts, src/data/workouts.ts, src/data/calendarActions.ts (new file), src/data/sessions.ts, src/data/backup.ts, src/ui/PlanActions.tsx (new file), src/ui/DatedWorkout.tsx, src/ui/SessionWorkout.tsx, src/app/(tabs)/calendar.tsx, src/app/(tabs)/index.tsx, src/app/plan/[date].tsx, src/app/session/[id].tsx, src/app/workout/[weekday].tsx, tests/calendarActions.test.ts (new file), tests/backup.test.ts, tests/sessions.test.ts, README.md, AI-ATTRIBUTION.md
+• Tool: Codex (apply_patch, exec_command)
+• Task: Implement milestone 6 with dated versus recurring edit scopes, explicit unlogged/skipped decisions, reviewed one-time moves and swaps, and backfill with a separate performed date while keeping sessions and original plans intact. Preserve earlier backups through the schema upgrade, add conflict/rollback/history tests, verify native behavior, and document simulator review.
+• Review: TODO

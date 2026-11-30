@@ -20,7 +20,7 @@ export default function RecordedWorkout() {
     waitForSetEntryWrites().then(() => loadSession(db, Number(id))).then((value) => { if (active) setSession(value); }, (cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load workout.'); });
     return () => { active = false; };
   }, [db, id, attempt]));
-  return <Screen title="Recorded workout" subtitle={session ? `Started ${displayDate(session.performed_date)}` : 'Opening workout…'}>
+  return <Screen title="Recorded workout" subtitle={session ? `Workout date: ${displayDate(session.performed_date)}` : 'Opening workout…'}>
     {error ? <><Message text={error} /><Action title="Try again" onPress={() => setAttempt((n) => n + 1)} /></> : null}
     {!session && !error && <Body>Loading…</Body>}
     {session && <SessionWorkout key={session.id} session={session} onChanged={() => setAttempt((n) => n + 1)} />}

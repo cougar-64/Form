@@ -5,7 +5,7 @@ export interface MigrationDatabase {
   withExclusiveTransactionAsync(task: (transaction: MigrationDatabase) => Promise<void>): Promise<void>;
 }
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export async function migrateDatabase(database: MigrationDatabase): Promise<void> {
   await database.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
@@ -143,6 +143,16 @@ export async function migrateDatabase(database: MigrationDatabase): Promise<void
           UNIQUE(session_exercise_id, client_key)
         );
         PRAGMA user_version = 4;
+      `);
+    }
+    if (version < 5) {
+      await transaction.execAsync(`
+        ALTER TABLE workout_occurrences ADD COLUMN resolution TEXT NOT NULL DEFAULT 'planned' CHECK(resolution IN ('planned', 'skipped', 'moved'));
+        ALTER TABLE workout_occurrences ADD COLUMN origin_date TEXT;
+        ALTER TABLE workout_occurrences ADD COLUMN moved_to TEXT;
+        ALTER TABLE workout_occurrences ADD COLUMN revision INTEGER NOT NULL DEFAULT 0 CHECK(revision >= 0);
+        ALTER TABLE workout_sessions ADD COLUMN entry_kind TEXT NOT NULL DEFAULT 'live' CHECK(entry_kind IN ('live', 'backfill'));
+        PRAGMA user_version = 5;
       `);
     }
   });

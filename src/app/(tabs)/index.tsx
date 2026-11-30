@@ -1,5 +1,5 @@
 import { Body, Screen } from '../../ui/Screen';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Action } from '../../ui/Fields';
 import { useCallback, useRef, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -41,16 +41,18 @@ export default function Home() {
     return () => { active = false; };
   }, [db, today, retry]));
   return (
-    <Screen title={session ? session.performed_date === today ? 'Today’s workout' : 'Workout in progress' : 'Today’s plan'} subtitle={session ? `Started ${displayDate(session.performed_date)}` : displayDate(today)} centered>
+    <Screen title={session ? session.performed_date === today ? 'Today’s workout' : 'Workout in progress' : 'Today’s plan'} subtitle={session ? `Workout date: ${displayDate(session.performed_date)}` : displayDate(today)} centered>
       {error && <><Message text="Could not load today’s plan." /><Action title="Try again" onPress={() => setRetry((v) => v + 1)} /></>}
       {!plan && !session && !error && <Body>Loading workout…</Body>}
-      {plan?.name && !plan.rest && !plan.beforeStart && <Action title={busy ? 'Starting…' : 'Start workout'} disabled={busy} onPress={() => {
+      {plan?.name && !plan.rest && !plan.beforeStart && plan.resolution === 'planned' && <Action title={busy ? 'Starting…' : 'Start workout'} disabled={busy} onPress={() => {
         if (starting.current) return;
         starting.current = true; setBusy(true); setError(false);
         void startWorkout(db).then((id) => loadSession(db, id)).then((value) => { setSession(value); setPlan(null); })
           .catch(() => setError(true)).finally(() => { starting.current = false; setBusy(false); });
       }} />}
       {plan && <DatedWorkout plan={plan} previous={previous} />}
+      {plan && !plan.beforeStart && plan.resolution === 'planned' && <Action title="Edit today’s plan" secondary disabled={busy}
+        onPress={() => router.push({ pathname: '/workout/[weekday]', params: { weekday: plan.weekday, date: plan.date } })} />}
       {session && <SessionWorkout key={session.id} session={session} onChanged={() => setRetry((v) => v + 1)} />}
     </Screen>
   );

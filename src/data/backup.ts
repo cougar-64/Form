@@ -33,7 +33,7 @@ export function parseBackup(text: string): Backup {
   try { value = JSON.parse(text); } catch { throw new Error('Choose a valid Form backup file.'); }
   check(object(value) && value.format === 'form-backup', 'Choose a Form backup, not a different kind of file.');
   check(value.formatVersion === 1, 'This backup format is unsupported. Update Form before restoring it.');
-  check(value.schemaVersion === SCHEMA_VERSION, 'This backup uses a different database version. Restore it with a compatible version of Form.');
+  check(value.schemaVersion === 4 || value.schemaVersion === SCHEMA_VERSION, 'This backup uses a different database version. Restore it with a compatible version of Form.');
   exactKeys(value, ['format', 'formatVersion', 'schemaVersion', 'createdAt', 'tables']);
   check(typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
   check(object(value.tables));
@@ -46,6 +46,17 @@ export function parseBackup(text: string): Backup {
       check(Object.values(row).every((cell) => cell === null || typeof cell === 'string'
         || (typeof cell === 'number' && Number.isFinite(cell))));
     }
+  }
+  if (value.schemaVersion === 4) {
+    for (const row of value.tables.workout_occurrences as Row[]) {
+      exactKeys(row, ['id', 'scheduled_date', 'weekday', 'routine_version_id', 'plan_locked']);
+      Object.assign(row, { resolution: 'planned', origin_date: null, moved_to: null, revision: 0 });
+    }
+    for (const row of value.tables.workout_sessions as Row[]) {
+      check(!Object.hasOwn(row, 'entry_kind'));
+      row.entry_kind = 'live';
+    }
+    value.schemaVersion = SCHEMA_VERSION;
   }
   return value as Backup;
 }
@@ -77,6 +88,10 @@ async function validateRows(tx: SQLiteDatabase, backup: Backup) {
   for (const row of backup.tables.workout_occurrences) {
     assertDate(String(row.scheduled_date));
     check(weekday(String(row.scheduled_date)) === row.weekday);
+    if (row.origin_date !== null) assertDate(String(row.origin_date));
+    if (row.moved_to !== null) assertDate(String(row.moved_to));
+    check((row.resolution === 'moved') === (row.moved_to !== null));
+    if (row.resolution !== 'planned' || row.origin_date !== null) check(row.plan_locked === 1);
   }
   for (const row of backup.tables.workout_sessions) {
     assertDate(String(row.performed_date));
@@ -113,7 +128,9 @@ async function validateRelationships(tx: SQLiteDatabase) {
     UNION ALL SELECT 1 FROM schedule_rules r JOIN routine_versions v ON v.id = r.routine_version_id WHERE r.weekday != v.weekday
     UNION ALL SELECT 1 FROM workout_occurrences o JOIN routine_versions v ON v.id = o.routine_version_id WHERE o.weekday != v.weekday
     UNION ALL SELECT 1 FROM workout_sessions s JOIN workout_occurrences o ON o.id = s.occurrence_id
-      WHERE o.plan_locked != 1 OR o.routine_version_id != s.routine_version_id OR o.routine_version_id IS NULL
+      WHERE o.plan_locked != 1 OR o.routine_version_id != s.routine_version_id OR o.routine_version_id IS NULL OR o.resolution != 'planned'
+    UNION ALL SELECT 1 FROM workout_occurrences o WHERE o.resolution = 'moved' AND NOT EXISTS (
+      SELECT 1 FROM workout_occurrences target WHERE target.scheduled_date = o.moved_to)
     UNION ALL SELECT 1 FROM actual_sets a JOIN session_exercises e ON e.id = a.session_exercise_id
       WHERE (e.loading = 'bodyweight' AND a.weight_milli IS NOT NULL) OR (e.loading != 'bodyweight' AND a.weight_milli IS NULL)
     UNION ALL SELECT 1 FROM actual_sets GROUP BY session_exercise_id, position HAVING COUNT(*) > 1 LIMIT 1`));
