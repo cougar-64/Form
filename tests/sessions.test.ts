@@ -243,7 +243,7 @@ test('version 3 upgrade keeps routine, occurrence identity and preferences; rest
     const db = sqliteAdapter(raw);
     await setup(db);
     const before = await getDatedPlan(db, '2026-11-09', '2026-11-09');
-    raw.exec("DROP TABLE actual_sets; DROP TABLE session_exercises; DROP TABLE workout_sessions; ALTER TABLE workout_occurrences DROP COLUMN plan_locked; ALTER TABLE workout_occurrences DROP COLUMN resolution; ALTER TABLE workout_occurrences DROP COLUMN origin_date; ALTER TABLE workout_occurrences DROP COLUMN moved_to; ALTER TABLE workout_occurrences DROP COLUMN revision; UPDATE settings SET value = 'kg' WHERE key = 'weight_unit'; PRAGMA user_version = 3;");
+    raw.exec("DROP TABLE food_entries; DROP TABLE nutrition_targets; DROP TABLE actual_sets; DROP TABLE session_exercises; DROP TABLE workout_sessions; ALTER TABLE workout_occurrences DROP COLUMN plan_locked; ALTER TABLE workout_occurrences DROP COLUMN resolution; ALTER TABLE workout_occurrences DROP COLUMN origin_date; ALTER TABLE workout_occurrences DROP COLUMN moved_to; ALTER TABLE workout_occurrences DROP COLUMN revision; UPDATE settings SET value = 'kg' WHERE key = 'weight_unit'; PRAGMA user_version = 3;");
     await migrateDatabase(db);
     const after = await getDatedPlan(db, '2026-11-09', '2026-11-09');
     assert.equal(after.id, before.id); assert.equal(after.versionId, before.versionId);

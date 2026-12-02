@@ -6,7 +6,7 @@ import { parseDraft } from './sessions.ts';
 // File contents never supply SQL, table names, or column names to execute.
 export const BACKUP_TABLES = ['settings', 'exercises', 'routine_days', 'routine_versions',
   'planned_exercises', 'schedule_config', 'schedule_rules', 'workout_occurrences',
-  'workout_sessions', 'session_exercises', 'actual_sets', 'sqlite_sequence'] as const;
+  'workout_sessions', 'session_exercises', 'actual_sets', 'food_entries', 'nutrition_targets', 'sqlite_sequence'] as const;
 type Table = typeof BACKUP_TABLES[number];
 type Cell = string | number | null;
 type Row = Record<string, Cell>;
@@ -14,7 +14,7 @@ type Tables = Record<Table, Row[]>;
 export type Backup = { format: 'form-backup'; formatVersion: 1; schemaVersion: number; createdAt: string; tables: Tables };
 export const MAX_BACKUP_SIZE = 25 * 1024 * 1024;
 const autoTables = ['exercises', 'routine_versions', 'planned_exercises', 'schedule_rules',
-  'workout_occurrences', 'workout_sessions', 'session_exercises', 'actual_sets'];
+  'workout_occurrences', 'workout_sessions', 'session_exercises', 'actual_sets', 'food_entries'];
 type Column = { name: string; type: string; notnull: number; pk: number };
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -33,12 +33,14 @@ export function parseBackup(text: string): Backup {
   try { value = JSON.parse(text); } catch { throw new Error('Choose a valid Form backup file.'); }
   check(object(value) && value.format === 'form-backup', 'Choose a Form backup, not a different kind of file.');
   check(value.formatVersion === 1, 'This backup format is unsupported. Update Form before restoring it.');
-  check(value.schemaVersion === 4 || value.schemaVersion === SCHEMA_VERSION, 'This backup uses a different database version. Restore it with a compatible version of Form.');
+  check(value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === SCHEMA_VERSION, 'This backup uses a different database version. Restore it with a compatible version of Form.');
+  const sourceVersion = value.schemaVersion;
   exactKeys(value, ['format', 'formatVersion', 'schemaVersion', 'createdAt', 'tables']);
   check(typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
   check(object(value.tables));
-  exactKeys(value.tables, BACKUP_TABLES);
-  for (const table of BACKUP_TABLES) {
+  const incomingTables = sourceVersion < 6 ? BACKUP_TABLES.filter((table) => table !== 'food_entries' && table !== 'nutrition_targets') : BACKUP_TABLES;
+  exactKeys(value.tables, incomingTables);
+  for (const table of incomingTables) {
     const rows = value.tables[table];
     check(Array.isArray(rows));
     for (const row of rows) {
@@ -56,8 +58,9 @@ export function parseBackup(text: string): Backup {
       check(!Object.hasOwn(row, 'entry_kind'));
       row.entry_kind = 'live';
     }
-    value.schemaVersion = SCHEMA_VERSION;
   }
+  if (sourceVersion < 6) Object.assign(value.tables, { food_entries: [], nutrition_targets: [] });
+  value.schemaVersion = SCHEMA_VERSION;
   return value as Backup;
 }
 
@@ -108,6 +111,12 @@ async function validateRows(tx: SQLiteDatabase, backup: Backup) {
     check(typeof row.position === 'number' && row.position >= 0 && typeof row.client_key === 'string'
       && row.client_key.length > 0 && row.client_key.length <= 80);
   }
+  for (const row of backup.tables.food_entries) {
+    assertDate(String(row.entry_date));
+    check(typeof row.created_at === 'string' && Number.isFinite(Date.parse(row.created_at)));
+    check(typeof row.updated_at === 'string' && Number.isFinite(Date.parse(row.updated_at)));
+  }
+  for (const row of backup.tables.nutrition_targets) assertDate(String(row.effective_from));
   const sequenceNames = new Set<Cell>();
   for (const row of backup.tables.sqlite_sequence) {
     check(typeof row.name === 'string' && autoTables.includes(row.name) && !sequenceNames.has(row.name));
@@ -173,5 +182,5 @@ export async function restoreBackup(db: SQLiteDatabase, text: string): Promise<B
 }
 
 export function describeBackup(backup: Backup): string {
-  return `${backup.tables.exercises.length} library exercises, ${backup.tables.workout_sessions.length} workouts, ${backup.tables.actual_sets.length} recorded sets, and ${backup.tables.session_exercises.filter((row) => row.draft_json !== null).length} exercise drafts`;
+  return `${backup.tables.exercises.length} library exercises, ${backup.tables.workout_sessions.length} workouts, ${backup.tables.actual_sets.length} recorded sets, ${backup.tables.session_exercises.filter((row) => row.draft_json !== null).length} exercise drafts, ${backup.tables.food_entries.length} food entries, and ${backup.tables.nutrition_targets.length} nutrition target versions`;
 }

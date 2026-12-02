@@ -5,7 +5,7 @@ export interface MigrationDatabase {
   withExclusiveTransactionAsync(task: (transaction: MigrationDatabase) => Promise<void>): Promise<void>;
 }
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export async function migrateDatabase(database: MigrationDatabase): Promise<void> {
   await database.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
@@ -153,6 +153,28 @@ export async function migrateDatabase(database: MigrationDatabase): Promise<void
         ALTER TABLE workout_occurrences ADD COLUMN revision INTEGER NOT NULL DEFAULT 0 CHECK(revision >= 0);
         ALTER TABLE workout_sessions ADD COLUMN entry_kind TEXT NOT NULL DEFAULT 'live' CHECK(entry_kind IN ('live', 'backfill'));
         PRAGMA user_version = 5;
+      `);
+    }
+    if (version < 6) {
+      await transaction.execAsync(`
+        CREATE TABLE food_entries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          entry_date TEXT NOT NULL CHECK(length(entry_date) = 10),
+          name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 120),
+          calories INTEGER NOT NULL CHECK(typeof(calories) = 'integer' AND calories BETWEEN 0 AND 100000),
+          protein_tenths INTEGER NOT NULL CHECK(typeof(protein_tenths) = 'integer' AND protein_tenths BETWEEN 0 AND 100000),
+          revision INTEGER NOT NULL DEFAULT 0 CHECK(revision >= 0),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX food_entries_date ON food_entries(entry_date, id);
+        CREATE TABLE nutrition_targets (
+          effective_from TEXT PRIMARY KEY NOT NULL CHECK(length(effective_from) = 10),
+          calories INTEGER CHECK(calories IS NULL OR (typeof(calories) = 'integer' AND calories BETWEEN 0 AND 100000)),
+          protein_tenths INTEGER CHECK(protein_tenths IS NULL OR (typeof(protein_tenths) = 'integer' AND protein_tenths BETWEEN 0 AND 100000)),
+          revision INTEGER NOT NULL DEFAULT 0 CHECK(revision >= 0)
+        );
+        PRAGMA user_version = 6;
       `);
     }
   });

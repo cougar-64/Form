@@ -153,10 +153,12 @@ test('schema 4 upgrades and old backups remain readable without changing session
   const session = await loadSession(db, id);
   await saveSetDraft(db, session.exercises[0]!.id, [{ key: 'draft', weight: '2.', reps: '', unit: 'kg' }], 0);
   const legacy = parseBackup(await exportBackup(db)); legacy.schemaVersion = 4;
+  delete (legacy.tables as Record<string, unknown>).food_entries;
+  delete (legacy.tables as Record<string, unknown>).nutrition_targets;
   for (const row of legacy.tables.workout_occurrences) for (const key of ['resolution', 'origin_date', 'moved_to', 'revision']) delete row[key];
   for (const row of legacy.tables.workout_sessions) delete row.entry_kind;
   const oldText = JSON.stringify(legacy);
-  raw.exec(`ALTER TABLE workout_occurrences DROP COLUMN resolution; ALTER TABLE workout_occurrences DROP COLUMN origin_date;
+  raw.exec(`DROP TABLE food_entries; DROP TABLE nutrition_targets; ALTER TABLE workout_occurrences DROP COLUMN resolution; ALTER TABLE workout_occurrences DROP COLUMN origin_date;
     ALTER TABLE workout_occurrences DROP COLUMN moved_to; ALTER TABLE workout_occurrences DROP COLUMN revision;
     ALTER TABLE workout_sessions DROP COLUMN entry_kind; PRAGMA user_version = 4;`);
   await migrateDatabase(db);

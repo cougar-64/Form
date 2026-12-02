@@ -108,7 +108,7 @@ test('malformed, foreign, oversized and incompatible backups are rejected before
   assert.throws(() => parseBackup('{}'), /Choose a Form backup/);
   assert.throws(() => parseBackup(' '.repeat(MAX_BACKUP_SIZE + 1)), /too large/);
   assert.throws(() => parseBackup(JSON.stringify({ format: 'form-backup', formatVersion: 99 })), /format is unsupported/);
-  for (const version of [0, 3, 6]) assert.throws(() => parseBackup(JSON.stringify({
+  for (const version of [0, 3, 7]) assert.throws(() => parseBackup(JSON.stringify({
     format: 'form-backup', formatVersion: 1, schemaVersion: version,
   })), /different database version/);
 });
