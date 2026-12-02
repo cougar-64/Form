@@ -29,7 +29,7 @@ export function ExerciseSetTable({ exercise, disabled = false, onStateChange }: 
     } else void entry.save();
   }
 
-  const text = { color: p.text };
+  const text = { color: p.bronze };
   return (
     <Card title={exercise.name}>
       <Text style={[styles.caption, { color: p.secondary }]}>
@@ -49,38 +49,38 @@ export function ExerciseSetTable({ exercise, disabled = false, onStateChange }: 
             {entry.rows.map((row, index) => {
               const previous = exercise.previous?.sets.find((set) => set.position === index);
               return <View key={row.key} style={styles.row}>
-                <View style={[styles.previous, styles.box, { borderColor: p.border }]}>
+                <View style={[styles.previous, styles.box, { borderColor: p.border, backgroundColor: p.background }]}>
                   <Text accessibilityLabel={`Previous set ${index + 1}: ${previous ? `${previous.weight_milli === null ? 'bodyweight' : `${previous.weight_milli / 1000} ${previous.unit}`}, ${previous.reps} reps` : 'no previous entry'}`} style={[styles.value, text]}>
                     {previous ? `${previous.weight_milli === null ? 'BW' : `${previous.weight_milli / 1000} ${previous.unit}`}\n× ${previous.reps}` : '—'}
                   </Text>
                 </View>
-                <View style={[styles.set, styles.box, { borderColor: p.border }]}><Text style={[styles.value, text]}>{index + 1}</Text></View>
-                <View style={[styles.weight, styles.box, styles.weightBox, { borderColor: p.border }]}>
+                <View style={[styles.set, styles.box, { borderColor: p.border }]}><Text style={[styles.value, { color: p.secondary, fontWeight: '700' }]}>{index + 1}</Text></View>
+                <View style={[styles.weight, styles.box, styles.weightBox, { borderColor: p.fieldBorder, backgroundColor: p.input }]}>
                   {exercise.loading === 'bodyweight' ? <Text style={[styles.value, text]}>BW</Text> : <>
                     <TextInput accessibilityLabel={`${exercise.name}, set ${index + 1}, weight in ${row.unit}${exercise.loading === 'per_hand' ? ' per hand' : ''}`} value={row.weight}
-                      keyboardType="decimal-pad" maxLength={30} editable={!blocked} selectTextOnFocus placeholder="—" placeholderTextColor={p.secondary}
+                      keyboardType="decimal-pad" keyboardAppearance="dark" maxLength={30} editable={!blocked} selectTextOnFocus placeholder="—" placeholderTextColor={p.secondary}
                       onChangeText={(weight) => entry.edit(row.key, { weight })} style={[styles.input, { flex: 1, color: p.text }]} />
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Set ${index + 1} weight unit: ${row.unit}. Change unit`} disabled={blocked}
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Set ${index + 1} weight unit: ${row.unit}. Change unit`} accessibilityState={{ disabled: blocked }} disabled={blocked}
                       style={styles.unit} onPress={() => Alert.alert('Weight unit', `Set ${index + 1}. The number will not be converted.`, [
                         { text: 'Pounds (lb)', onPress: () => entry.edit(row.key, { unit: 'lb' }) },
                         { text: 'Kilograms (kg)', onPress: () => entry.edit(row.key, { unit: 'kg' }) }, { text: 'Cancel', style: 'cancel' },
                       ])}><Text style={{ color: p.secondary, fontSize: 13 }}>{row.unit}</Text></Pressable>
                   </>}
                 </View>
-                <TextInput accessibilityLabel={`${exercise.name}, set ${index + 1}, reps`} value={row.reps} keyboardType="number-pad" maxLength={30}
+                <TextInput accessibilityLabel={`${exercise.name}, set ${index + 1}, reps`} value={row.reps} keyboardType="number-pad" keyboardAppearance="dark" maxLength={30}
                   editable={!blocked} selectTextOnFocus placeholder="—" placeholderTextColor={p.secondary} onChangeText={(reps) => entry.edit(row.key, { reps })}
-                  style={[styles.reps, styles.box, styles.input, { color: p.text, borderColor: p.border }]} />
+                  style={[styles.reps, styles.box, styles.input, { color: p.text, borderColor: p.fieldBorder, backgroundColor: p.input }]} />
               </View>;
             })}
           </View>
         </ScrollView>
       </View>
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" disabled={blocked || entry.rows.length >= 100} onPress={entry.add} style={styles.rowAction}>
-          <Text style={{ color: p.accent, fontSize: 16 }}>+ Add set</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: blocked || entry.rows.length >= 100 }} disabled={blocked || entry.rows.length >= 100} onPress={entry.add} style={[styles.rowAction, { opacity: blocked || entry.rows.length >= 100 ? 0.5 : 1 }]}>
+          <Text style={{ color: p.bronze, fontSize: 16, fontWeight: '600' }}>+ Add set</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" disabled={blocked || !entry.rows.length} onPress={entry.removeLast} style={styles.rowAction}>
-          <Text style={{ color: p.accent, fontSize: 16 }}>− Remove set</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: blocked || !entry.rows.length }} disabled={blocked || !entry.rows.length} onPress={entry.removeLast} style={[styles.rowAction, { opacity: blocked || !entry.rows.length ? 0.5 : 1 }]}>
+          <Text style={{ color: p.bronze, fontSize: 16, fontWeight: '600' }}>− Remove set</Text>
         </Pressable>
       </View>
       <Text accessibilityLiveRegion="polite" style={[styles.caption, { color: p.secondary }]}>
@@ -104,12 +104,12 @@ export function ExerciseSetTable({ exercise, disabled = false, onStateChange }: 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6, alignItems: 'stretch' },
   previous: { flex: 1.15 }, set: { flex: 0.6 }, weight: { flex: 1.4 }, reps: { flex: 0.85 },
-  heading: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  heading: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', textAlign: 'center' },
   caption: { fontSize: 14, textAlign: 'center' },
-  box: { minHeight: 52, borderWidth: 1, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
-  value: { fontSize: 14, textAlign: 'center' },
-  input: { fontSize: 16, textAlign: 'center', minHeight: 50, paddingHorizontal: 4, paddingVertical: 8 },
+  box: { minHeight: 56, borderWidth: 1, borderRadius: 5, justifyContent: 'center', alignItems: 'center' },
+  value: { fontSize: 14, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  input: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center', minHeight: 54, paddingHorizontal: 4, paddingVertical: 8 },
   weightBox: { flexDirection: 'row' },
-  unit: { minWidth: 28, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
+  unit: { minWidth: 44, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
   rowAction: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

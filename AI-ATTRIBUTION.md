@@ -23,7 +23,8 @@
 • Task: Implement approved milestone 3 with a repeating dated weekly calendar, local schedule start, effective-dated routine rules, preserved past plans, and today's planned workout on Home. Add recurrence/upgrade/date-boundary tests, correct Expo Router navigation-context and discard-guard integration found during native validation, and document the simulator review workflow.
 • Review: TODO
 
-2026-11-13: src/app/(tabs)/index.tsx, src/app/(tabs)/_layout.tsx, src/app/_layout.tsx, src/app/settings.tsx (new file), src/ui/Screen.tsx, src/ui/Fields.tsx, src/ui/DatedWorkout.tsx, .expo/types/router.d.ts, README.md, AI-ATTRIBUTION.md
+2026-11-13: src/app/(tabs)/index.tsx, s
+rc/app/(tabs)/_layout.tsx, src/app/_layout.tsx, src/app/settings.tsx (new file), src/ui/Screen.tsx, src/ui/Fields.tsx, src/ui/DatedWorkout.tsx, .expo/types/router.d.ts, README.md, AI-ATTRIBUTION.md
 • Tool: Codex (apply_patch, exec_command)
 • Task: Simplify Home to today's planned workout with centered text, remove weekly shortcuts, and relocate weight-unit preferences to Settings accessible from My Progress. Keep colors, logos, and broader visual design deferred to milestone 9.
 • Review: TODO
@@ -46,4 +47,14 @@
 2026-11-30: src/data/migrations.ts, src/data/schedule.ts, src/data/workouts.ts, src/data/calendarActions.ts (new file), src/data/sessions.ts, src/data/backup.ts, src/ui/PlanActions.tsx (new file), src/ui/DatedWorkout.tsx, src/ui/SessionWorkout.tsx, src/app/(tabs)/calendar.tsx, src/app/(tabs)/index.tsx, src/app/plan/[date].tsx, src/app/session/[id].tsx, src/app/workout/[weekday].tsx, tests/calendarActions.test.ts (new file), tests/backup.test.ts, tests/sessions.test.ts, README.md, AI-ATTRIBUTION.md
 • Tool: Codex (apply_patch, exec_command)
 • Task: Implement milestone 6 with dated versus recurring edit scopes, explicit unlogged/skipped decisions, reviewed one-time moves and swaps, and backfill with a separate performed date while keeping sessions and original plans intact. Preserve earlier backups through the schema upgrade, add conflict/rollback/history tests, verify native behavior, and document simulator review.
+• Review: TODO
+
+2026-12-01: TIME-LOG.txt (new file), AI-ATTRIBUTION.md
+• Tool: Codex (apply_patch, exec_command)
+• Task: Create a plain-text project time log using the user’s retrospective 5–7 hour planning estimate, with TODOs for other untracked hours and future sessions. Keep unknown time distinct from recorded effort and defer demo-video work.
+• Review: TODO
+
+2026-12-01: src/ui/theme.ts (new file), src/ui/Screen.tsx, src/ui/Fields.tsx, src/ui/ExerciseSetTable.tsx, src/ui/WeightPreference.tsx, src/app/_layout.tsx, src/app/(tabs)/_layout.tsx, README.md, TIME-LOG.txt, AI-ATTRIBUTION.md
+• Tool: Codex (apply_patch, exec_command)
+• Task: Move the visual portion of milestone 9 forward and implement the requested warm black/red design with bronze accents, a bold FORM wordmark, coordinated navigation and controls, and clearer editable logging fields. Check contrast and simulator rendering, preserve workout behavior, and leave personal hours for the owner to fill in.
 • Review: TODO

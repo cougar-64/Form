@@ -1,17 +1,19 @@
 import { Link, Tabs } from 'expo-router';
 import { Pressable, Text } from 'react-native';
-import { usePalette } from '../../ui/Screen';
+import { usePalette, Wordmark } from '../../ui/Screen';
 
 export default function TabLayout() {
   const palette = usePalette();
   return (
     <Tabs screenOptions={{
-      headerTitle: 'Form',
+      headerTitle: () => <Wordmark />,
       headerStyle: { backgroundColor: palette.background },
       headerTintColor: palette.text,
-      tabBarActiveTintColor: palette.accent,
+      headerShadowVisible: false,
+      tabBarActiveTintColor: palette.accentText,
       tabBarInactiveTintColor: palette.secondary,
-      tabBarStyle: { backgroundColor: palette.card },
+      tabBarStyle: { backgroundColor: palette.input, borderTopColor: palette.border },
+      tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color }) => <Text accessible={false} style={{ color, fontSize: 24 }}>⌂</Text> }} />
       <Tabs.Screen name="calendar" options={{ title: 'Calendar', tabBarIcon: ({ color }) => <Text accessible={false} style={{ color, fontSize: 24 }}>▦</Text> }} />
@@ -22,7 +24,7 @@ export default function TabLayout() {
         headerRight: () => (
           <Link href="/settings" asChild>
             <Pressable accessibilityRole="button" accessibilityLabel="Open settings" style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
-              <Text style={{ color: palette.accent, fontSize: 17 }}>Settings</Text>
+              <Text style={{ color: palette.bronze, fontSize: 17, fontWeight: '600' }}>Settings</Text>
             </Pressable>
           </Link>
         ),

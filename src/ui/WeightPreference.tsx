@@ -49,13 +49,13 @@ export function WeightPreference({ disabled = false, onBusyChange }: { disabled?
             disabled={disabled || busy || unit === null}
             onPress={() => { void select(value); }}
             style={({ pressed }) => [styles.option, {
-              borderColor: palette.accent,
-              backgroundColor: unit === value ? palette.accent : palette.card,
+              borderColor: unit === value ? palette.bronze : palette.fieldBorder,
+              backgroundColor: unit === value ? palette.selected : palette.card,
               opacity: pressed || busy ? 0.65 : 1,
             }]}
           >
-            <Text style={[styles.label, { color: unit === value ? palette.background : palette.text }]}>
-              {value === 'lb' ? 'Pounds (lb)' : 'Kilograms (kg)'}
+            <Text style={[styles.label, { color: palette.text }]}>
+              {unit === value ? '✓ ' : ''}{value === 'lb' ? 'Pounds (lb)' : 'Kilograms (kg)'}
             </Text>
           </Pressable>
         ))}
@@ -69,6 +69,6 @@ export function WeightPreference({ disabled = false, onBusyChange }: { disabled?
 
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  option: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderRadius: 12 },
+  option: { minHeight: 50, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderRadius: 8 },
   label: { fontSize: 17, fontWeight: '600' },
 });

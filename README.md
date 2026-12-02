@@ -32,7 +32,7 @@ Milestone 2 verification: all eight automated tests and TypeScript checking pass
 
 Calendar shows dated Monday–Sunday weeks with Previous week, This week, and Next week controls. Each date opens its planned routine and exercises. Home shows today's local date, routine, muscle groups, warmup instructions, planned sets/reps, and optional weights with loading conventions.
 
-Home is limited to today's workout (or a rest/unplanned state), with centered headings and text. An unfinished session from an earlier start date stays visible until explicitly finished, including across midnight. Weekly shortcuts and general unit preferences are not shown there. Weight-unit preferences are available through **My Progress → Settings** in the navigation header; existing saved preferences are preserved. Actual set units are chosen alongside the set entries. Other screens retain their usual text alignment. Colors, logo, and broader visual design remain in milestone 9.
+Home is limited to today's workout (or a rest/unplanned state), with centered headings and text. An unfinished session from an earlier start date stays visible until explicitly finished, including across midnight. Weekly shortcuts and general unit preferences are not shown there. Weight-unit preferences are available through **My Progress → Settings** in the navigation header; existing saved preferences are preserved. Actual set units are chosen alongside the set entries. Other screens retain their usual text alignment. The visual part of milestone 9 has been moved forward for the warm dark preview below.
 
 The repeating schedule begins on the device's local date when the upgraded app first initializes. Version 2 templates and preferences are preserved. Earlier dates show **Before schedule began** and do not create occurrences or missed-workout flags. An unconfigured weekday is distinct from an explicit rest day. The app refreshes today's date when focused, when foregrounded, and periodically while open.
 
@@ -119,7 +119,7 @@ Each calendar date keeps its stable occurrence identity. A move retains a moved-
 
 **Record this workout…** on a date no later than today lets you select the actual performed date, independently of its scheduled date. The performed date cannot be in the future or already contain a session. Recording creates a backfill session with blank actual sets and still requires an explicit Finish, including the usual partial-workout confirmation. Finish an existing active session first. The selected performed date drives previous-performance ordering; the original calendar plan retains its own date and shows the performed date. Backfill `started_at`/timezone describe when logging began, not an invented historical workout start time. Existing session-date correction remains outside this increment.
 
-Started plans remain locked in this increment: their actual sets stay editable and exercises can still be added to that session. **Edit weekly templates** from logging opens future routine editing without changing the session snapshot. Scope choices for changing the unstarted plan are separate from logging actual performance. Broad visual design, native date-picker polish, and general usability review remain milestone 9.
+Started plans remain locked in this increment: their actual sets stay editable and exercises can still be added to that session. **Edit weekly templates** from logging opens future routine editing without changing the session snapshot. Scope choices for changing the unstarted plan are separate from logging actual performance. The visual preview below moves part of milestone 9 forward; native date-picker polish and the remaining accessibility/general usability review are still pending.
 
 Schema version 5 adds occurrence resolution, original/moved-to dates, a stale-edit revision, and a session entry-kind field. The upgrade preserves version 4 identities, saved sets, preferences, and incomplete drafts. No native dependency changes are required for milestone 6: fully reload the already-rebuilt milestone 5 app to run initialization. If the simulator still reports a missing Files/picker module, complete the milestone 5 native rebuild first. Do not delete the app or reset its data.
 
@@ -137,6 +137,18 @@ Calendar review checklist:
 - Review date-keyboard entry, confirmation dialogs, large text and VoiceOver in the simulator.
 
 Milestone 6 verification: TypeScript, all 48 automated tests, production iOS export and native Release compilation pass. Tests cover one-day/future scope isolation, explicit skipped decisions, moved-plan preservation, chained moves/returns and swap links, occupied/stale/started conflicts, separate backfill dates and explicit Finish, transaction rollback, schema 4 upgrade, legacy backup restore and schema 5 backup round trips. An isolated native simulator upgraded a schema 4 fixture while preserving its session identity and incomplete draft, and passed production SQLite actions for one-off preservation, overwrite rejection, explicit swaps, move origins, separate backfill dates, attention/skip decisions and backup round trips. The dated-plan screen and attention/edit controls were visually checked. Actual date entry, confirmation tapping, scope selection, navigation and accessibility remain owner-review checks. Verification used temporary data and a separate simulator.
+
+## Early milestone 9 preview — warm dark visual direction
+
+The owner moved visual polish ahead of nutrition/progress to prepare for an earlier demo. Form now uses warm near-black backgrounds, charcoal cards, cream text, red primary actions, and restrained bronze highlights. The current preview always uses this dark palette, including when the device uses light appearance. Native navigation, status bar, alerts and input keyboards follow the app's dark appearance. A later light-mode preference is not implemented in this preview.
+
+Shared colors live in `src/ui/theme.ts`: background `#100E0D`, cards `#1E1A18`, primary red `#CA3C32`, text `#F7F0E8`, and bronze `#C5A17B`. White-on-red primary button text measures 4.75:1 contrast; secondary and bronze text on cards measure 8.80:1 and 7.20:1. Editable field boundaries exceed 3:1 against their backgrounds. Selected choices also use a checkmark and accessibility checked state. Disabled controls retain their disabled accessibility state and use a separate muted treatment.
+
+The header uses a bold FORM wordmark with small red/bronze plate bars. Screen/card headings have heavier type, tighter spacing and smaller corner radii. Home retains its centered, today-only layout. Logging retains Previous / Set / Weight / Reps, with bronze previous values, brighter tabular actual values, dark input surfaces, stronger editable borders and 44-point unit controls. Shared styling carries through Calendar, the builder, backup/restore, Settings and the existing placeholder tabs. This is a visual direction for review, not completion of milestone 9's full accessibility checklist.
+
+These are TypeScript-only changes: Fast Refresh or a full reload shows them in an existing compatible development build. No database migration or additional native dependencies are introduced. Review Home before and after Start, keyboard entry, larger text/VoiceOver, Calendar, builder choices, and Settings before committing to the palette.
+
+Preview verification: TypeScript, all 48 existing tests, production iOS export and native Release compilation pass. An isolated simulator was visually checked with previous and current set values, the FORM header, navigation, bronze selected-unit controls and a red primary action in Settings. Active typing, keyboard behavior, large text and VoiceOver still need hands-on review. Sample data was confined to the temporary verification app.
 
 ## Local development
 
@@ -174,7 +186,7 @@ Tests exercise the production migration SQL against Node's real SQLite engine, c
 
 Device acceptance checklist:
 
-- Open each of the four tabs with large text and VoiceOver; check light and dark appearance.
+- Open each of the four tabs with large text and VoiceOver; confirm the warm dark preview is consistent under both device appearance settings.
 - Change pounds to kilograms, force-close, and reopen; confirm kilograms remains selected.
 - Install an updated build over the existing installation; confirm the preference remains.
 - Open a Release build in airplane mode with the laptop disconnected.
