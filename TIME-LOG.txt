@@ -1,0 +1,111 @@
+FORM — PERSONAL PROJECT TIME LOG
+Created: 2026-12-01
+Owner: Samuel Bird (TODO: confirm preferred public name)
+
+HOW TO READ THIS LOG
+Earlier work was not timed. Entries below are retrospective estimates, not
+measured hours. Commit dates identify saved work, not session dates or duration.
+TODO means unknown, not zero. Replace each TODO with your honest estimate or
+leave it marked unknown. Do not use commit timestamps to calculate hours.
+
+Record your time spent planning, learning, directing/reviewing AI-assisted work,
+implementing, debugging, testing, and documenting. Avoid counting the same
+discussion or task twice. Do not count unattended AI generation or build time
+as active work. Confirm acceptable categories and retrospective reporting with
+your TA; this log does not establish course approval.
+
+RETROSPECTIVE WORK
+
+1. Product planning and requirements discussion
+   Work: PRD review; technology and installation choices; workout/session rules;
+   scheduling, loading conventions, records, backups, scope, and milestone plan.
+   Estimated active hours: 5–7
+   Basis: Samuel's recollection, shared in conversation; not timed.
+   TODO: Confirm the range and approximate dates. Keep planning discussions
+   recorded here out of the feature estimates below.
+
+2. Foundation and local development setup — milestone 1
+   Work: App shell, SQLite persistence, Xcode/signing setup, physical-phone
+   verification, and switching to simulator development.
+   Commit reference: 7c307f5 (2026-11-11)
+   Estimated active hours: TODO
+   Basis / remembered sessions: TODO
+
+3. Workout builder and exercise library — milestone 2
+   Work: Independent weekday routines, custom exercises, planned sets/reps,
+   loading conventions, validation, review, and testing.
+   Commit references: 20951d7, 1c494cb (2026-11-13)
+   Estimated active hours: TODO
+   Basis / remembered sessions: TODO
+
+4. Repeating calendar and today's plan — milestone 3
+   Work: Dated occurrences, recurrence/history behavior, focused Home screen,
+   settings placement, simulator review, and debugging.
+   Commit reference: d50b600 (2026-11-13)
+   Estimated active hours: TODO
+   Basis / remembered sessions: TODO
+
+5. Session logging and simplified set-entry interface — milestone 4
+   Work: Start/Finish, actual sets, recoverable drafts, previous performance,
+   compact Previous/Set/Weight/Reps layout, corrections, and simulator testing.
+   Commit reference: 99498d1 (2026-11-16)
+   Estimated active hours: TODO
+   Basis / remembered sessions: TODO
+
+6. Backup and restore — milestone 5
+   Work: Files export/import, validation, replacement safeguards, native-module
+   rebuild troubleshooting, review, and any hands-on backup/restore testing.
+   Commit reference: 6944c36 (2026-11-30)
+   Estimated active hours: TODO
+   Basis / remembered sessions: TODO
+
+7. Calendar exceptions and backfill — milestone 6
+   Work: One-date/future edit scopes, moves/swaps, skipped/unlogged decisions,
+   performed-date selection, compatibility, review, and any hands-on testing.
+   Commit reference: e16e9ae (2026-11-30)
+   Estimated active hours: TODO
+   Basis / remembered sessions: TODO
+
+8. Coursework documentation and time-log reconstruction
+   Work: Reviewing submission requirements and reconstructing this log.
+   Estimated active hours: TODO
+   Basis / remembered sessions: TODO
+
+TOTALS
+User-estimated planning time: 5–7 hours (retrospective, unverified).
+Other active work: TODO — not yet estimated.
+Overall total: TODO — do not claim a 20-hour total until supported.
+TA guidance on retrospective estimates / eligible time: TODO
+
+FUTURE SESSION TEMPLATE — COPY FOR EACH SESSION
+Date: YYYY-MM-DD
+Feature / milestone: TODO
+Work completed and reviewed: TODO
+Active time: TODO hours
+Timing basis: TODO (measured or retrospective estimate)
+Commit hash(es): TODO
+AI assistance / other notes: TODO
+
+For future feature commits, include your recorded time in the commit message,
+for example: "Active time: <hours> (measured / retrospective estimate)."
+If one session spans several commits, list them together here and allocate time
+without double counting. Leave earlier published history intact unless you
+explicitly decide to revise it after discussing the requirement with your TA.
+
+SESSION TO FILL IN
+Date: 2026-12-01
+Feature / milestone: Early milestone 9 warm dark visual preview
+Work delivered: Warm black/red/bronze palette, FORM wordmark, shared navigation
+and control styling, and clearer logging fields. Personal review time: TODO.
+Active personal time: TODO hours — not tracked; do not count AI runtime as yours.
+Timing basis: TODO (owner's recollection)
+Commit hash(es): TODO — not committed yet
+AI assistance / other notes: AI-assisted implementation; owner review pending.
+
+UPCOMING WORK — NOT HOURS ALREADY WORKED
+Milestone 6 hands-on review / fixes: TODO actual hours
+Milestone 7, manual nutrition tracking: TODO actual hours
+Milestone 8, progress and recorded personal bests: TODO actual hours
+Milestone 9, visual design, accessibility, and daily-use polish: TODO actual hours
+README author/profile and submission preparation: TODO actual hours
+1–3 minute demo recording and README video: deferred; TODO actual hours
